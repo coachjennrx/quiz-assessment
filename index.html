@@ -357,6 +357,7 @@ const CONFIG = {
   //   null    = Malaysian clients only (the +65 option is hidden)
   //   or PayNow: { fee:50, fullFee:150, cur:"S$", qr:"img/paynow-sg.png", payName:"...", payNo:"..." }
   paymentSG: "swift",
+  feeSG: { fee:20, fullFee:150, cur:"S$" },  // what Singapore clients pay for the first consultation (shown in Singapore dollars)
   // Singapore clients can also pay to your TNG eWallet (shown first, above the SWIFT transfer). Set to null to hide it.
   tngSG: { accNo:"150277695841", accName:"Jennifer A/P John", phone:"+60 11-1141 0098" },   // phone: "" hides it
   sheetUrl: location.hostname === "localhost" ? "" : "https://script.google.com/macros/s/AKfycbwSQP2FZH5RHkzfrHgz-5GXiTTxk8A3_p1abODuvU9NVIwoIgHDgLW8eVYN39n4AUc/exec",   // Google Sheet lead tracker (README step 3); nothing is sent while testing on localhost
@@ -441,7 +442,7 @@ const TEXT = {
     payTngNo:"TNG eWallet account number",
     payIntlH2:"Option 2: International bank transfer (SWIFT)",
     payIntlH:"Paying from Singapore? Use an international transfer (SWIFT)",
-    payIntlP:(f,c)=>`Send <b>${c}${f}</b> in Malaysian Ringgit (MYR) to the account below. Your bank may charge a small transfer fee.`,
+    payIntlP:(f,c)=>`Send <b>${c}${f}</b> to the account below. Your bank converts it to Malaysian Ringgit and may charge a small transfer fee.`,
     payBank:"Bank", payAccName:"Account name", payAccNo:"Account number", paySwiftLbl:"SWIFT code",
     payStep:"Step 1 of 3: Pay the consultation fee",
     payKeep:"<b>Don't close this page.</b> After you pay, screenshot your receipt and upload it below to unlock the calendar. If the page closes, just open the same link again. Your progress is saved on this phone.",
@@ -540,7 +541,7 @@ const TEXT = {
     payTngNo:"Nombor akaun TNG eWallet",
     payIntlH2:"Pilihan 2: Pindahan bank antarabangsa (SWIFT)",
     payIntlH:"Bayar dari Singapura? Gunakan pindahan antarabangsa (SWIFT)",
-    payIntlP:(f,c)=>`Hantar <b>${c}${f}</b> dalam Ringgit Malaysia (MYR) ke akaun di bawah. Bank anda mungkin mengenakan sedikit caj pindahan.`,
+    payIntlP:(f,c)=>`Hantar <b>${c}${f}</b> ke akaun di bawah. Bank anda akan menukarnya kepada Ringgit Malaysia dan mungkin mengenakan sedikit caj pindahan.`,
     payBank:"Bank", payAccName:"Nama akaun", payAccNo:"Nombor akaun", paySwiftLbl:"Kod SWIFT",
     payStep:"Langkah 1 daripada 3: Bayar yuran konsultasi",
     payKeep:"<b>Jangan tutup halaman ini.</b> Selepas bayar, screenshot resit anda dan muat naik di bawah untuk buka kalendar. Jika halaman tertutup, buka semula link yang sama. Kemajuan anda disimpan dalam telefon ini.",
@@ -704,7 +705,8 @@ const TIPS = {
 const $ = id => document.getElementById(id);
 const PAY = CONFIG.payment;
 // Singapore numbers pay by PayNow; everyone else (old saved progress included) sees the Malaysian account
-const payFor = () => lead.cc === "SG" && SG_ON && !SG_SWIFT ? Object.assign({ sg:true, whatsapp:PAY.whatsapp }, CONFIG.paymentSG) : PAY;
+const payFor = () => lead.cc === "SG" && SG_ON && !SG_SWIFT ? Object.assign({ sg:true, whatsapp:PAY.whatsapp }, CONFIG.paymentSG)
+  : lead.cc === "SG" && SG_SWIFT && CONFIG.feeSG ? Object.assign({}, PAY, CONFIG.feeSG) : PAY;   // Singapore: same accounts, Singapore-dollar fee
 const tzFor = t => lead.cc === "SG" ? t.slotTzSG : t.slotTz;
 const esc = v => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const params = new URLSearchParams(location.search);
@@ -1135,7 +1137,7 @@ function renderResult(){
         <div class="pay-no"><span id="acc-no">${PY.payNo}</span><button class="copy" id="copy-acc">${t.payCopy}</button></div></div>
       <div class="pay-keep">${t.payWhoSG(PY.payName)}</div>` : lead.cc === "SG" && SG_SWIFT ? `
       ${TNG ? `<p style="font-weight:700;margin-bottom:6px">${t.payTngH}</p>
-      <p class="small" style="margin-bottom:12px">${t.payTngP(PAY.fee, PAY.cur, TNG.phone)}</p>
+      <p class="small" style="margin-bottom:12px">${t.payTngP(PY.fee, PY.cur, TNG.phone)}</p>
       <div class="r-card" style="padding:16px;margin-bottom:18px">
         ${TNG.phone ? `<div class="small">${t.payTngPhone}</div>
         <div class="pay-no" style="justify-content:flex-start"><span id="tng-phone">${TNG.phone}</span><button class="copy" id="copy-tng-phone">${t.payCopy}</button></div>
@@ -1145,7 +1147,7 @@ function renderResult(){
         <div class="small" style="margin-top:10px">${t.payAccName}</div><b>${TNG.accName}</b>
       </div>` : ""}
       <p style="font-weight:700;margin-bottom:6px">${TNG ? t.payIntlH2 : t.payIntlH}</p>
-      <p class="small" style="margin-bottom:12px">${t.payIntlP(PAY.fee, PAY.cur)}</p>
+      <p class="small" style="margin-bottom:12px">${t.payIntlP(PY.fee, PY.cur)}</p>
       <div class="r-card" style="padding:16px;margin-bottom:14px">
         <div class="small">${t.payBank}</div><b>${PAY.bank} Bank Berhad (Malaysia)</b>
         <div class="small" style="margin-top:10px">${t.payAccName}</div><b>${PAY.accName}</b>
